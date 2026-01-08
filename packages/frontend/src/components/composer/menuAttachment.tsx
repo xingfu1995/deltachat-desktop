@@ -5,6 +5,7 @@ import { runtime } from '@deltachat-desktop/runtime-interface'
 import { IMAGE_EXTENSIONS } from '../../../../shared/constants'
 import useTranslationFunction from '../../hooks/useTranslationFunction'
 import useDialog from '../../hooks/dialog/useDialog'
+import useAlertDialog from '../../hooks/dialog/useAlertDialog'
 import SelectContactDialog from '../dialogs/SelectContact'
 import { LastUsedSlot, rememberLastUsedPath } from '../../utils/lastUsedPaths'
 import { selectedAccountId } from '../../ScreenController'
@@ -34,6 +35,7 @@ export default function MenuAttachment({
 
   const tx = useTranslationFunction()
   const { openDialog, closeDialog } = useDialog()
+  const openAlertDialog = useAlertDialog()
   const { sendMessage } = useMessage()
   const accountId = selectedAccountId()
 
@@ -147,6 +149,46 @@ export default function MenuAttachment({
     showAppPicker(true)
   }
 
+  const sendLocation = async () => {
+    if (!selectedChat) {
+      throw new Error('no chat selected')
+    }
+
+    if (!navigator.geolocation) {
+      openAlertDialog({ message: tx('location_not_supported') })
+      return
+    }
+
+    try {
+      const position = await new Promise<GeolocationPosition>(
+        (resolve, reject) => {
+          navigator.geolocation.getCurrentPosition(resolve, reject, {
+            enableHighAccuracy: true,
+            timeout: 30000,
+            maximumAge: 0,
+          })
+        }
+      )
+
+      const { latitude, longitude } = position.coords
+      await sendMessage(accountId, selectedChat.id, {
+        text: null,
+        location: [latitude, longitude],
+      })
+    } catch (error) {
+      const errorMessage =
+        error instanceof GeolocationPositionError
+          ? error.code === error.PERMISSION_DENIED
+            ? tx('location_permission_denied')
+            : error.code === error.POSITION_UNAVAILABLE
+              ? tx('location_unavailable')
+              : tx('location_timeout')
+          : tx('location_error')
+
+      openAlertDialog({ message: errorMessage })
+    }
+  }
+
   // item array used to populate menu
   const menu: (ContextMenuItem | false)[] = [
     {
@@ -164,6 +206,11 @@ export default function MenuAttachment({
       icon: 'upload-file',
       label: tx('file'),
       action: addFilenameFile.bind(null),
+    },
+    {
+      icon: 'map',
+      label: tx('location'),
+      action: sendLocation.bind(null),
     },
     { type: 'separator' },
     {

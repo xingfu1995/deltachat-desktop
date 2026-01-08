@@ -2,6 +2,24 @@
   "no_account_selected": {
     "message": "No profile selected"
   },
+  "location": {
+    "message": "Location"
+  },
+  "location_not_supported": {
+    "message": "Location is not supported in this browser"
+  },
+  "location_permission_denied": {
+    "message": "Location permission denied"
+  },
+  "location_unavailable": {
+    "message": "Location unavailable"
+  },
+  "location_timeout": {
+    "message": "Location request timed out"
+  },
+  "location_error": {
+    "message": "Failed to get location"
+  },
   "pref_background_sync_disabled": {
     "message": "Only Synchronize Selected Profile"
   },
